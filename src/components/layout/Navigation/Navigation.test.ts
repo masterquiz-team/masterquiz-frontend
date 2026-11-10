@@ -5,10 +5,12 @@ import { Navigation } from "./Navigation";
 
 vi.mock("next/navigation", () => ({ usePathname: vi.fn(() => "/about") }));
 
-it("позначає About поточною сторінкою й веде на /about", () => {
+it("links About to /about and marks only it as the current page", () => {
   const html = renderToStaticMarkup(createElement(Navigation));
-  expect(html).toMatch(
-    /<a[^>]*(?=[^>]*href="\/about")(?=[^>]*aria-current="page")[^>]*>About/,
-  );
+  const current = [...html.matchAll(/<a\b[^>]*>/g)]
+    .map(([tag]) => tag)
+    .filter((tag) => tag.includes('aria-current="page"'));
+  expect(current).toHaveLength(1);
+  expect(current[0]).toContain('href="/about"');
   expect(html).not.toContain("/#about");
 });

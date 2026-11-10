@@ -2,20 +2,34 @@ import Image from "next/image";
 import type { TeamLinkKind, TeamMember } from "../team";
 import styles from "./TeamCard.module.scss";
 
+const iconSizes: Record<TeamLinkKind, number> = {
+  linkedin: 27,
+  github: 31,
+  portfolio: 34,
+};
+
 const linkLabels: Record<TeamLinkKind, string> = {
   linkedin: "LinkedIn",
   github: "GitHub",
   portfolio: "Portfolio",
 };
 
-export function TeamCard({ member }: { member: TeamMember }) {
+export function TeamCard({
+  member,
+  priority = false,
+}: {
+  member: TeamMember;
+  priority?: boolean;
+}) {
+  const headingId = `team-${member.name.toLowerCase().replace(/\W+/g, "-")}`;
   const initials = member.name
     .split(" ")
     .map((part) => part[0])
+    .slice(0, 2)
     .join("");
 
   return (
-    <article className={styles.card} aria-label={member.name}>
+    <article className={styles.card} aria-labelledby={headingId}>
       <div className={styles.portrait}>
         <span className={styles.strokes} aria-hidden="true" />
         {member.photo ? (
@@ -25,19 +39,19 @@ export function TeamCard({ member }: { member: TeamMember }) {
             width={160}
             height={160}
             sizes="160px"
+            loading={priority ? "eager" : undefined}
+            fetchPriority={priority ? "high" : undefined}
           />
         ) : (
-          <span
-            className={styles.initials}
-            role="img"
-            aria-label={`${member.name} (photo coming soon)`}
-          >
+          <span className={styles.initials} aria-hidden="true">
             {initials}
           </span>
         )}
       </div>
       <div className={styles.details}>
-        <h2 className={styles.name}>{member.name}</h2>
+        <h2 className={styles.name} id={headingId}>
+          {member.name}
+        </h2>
         <p className={styles.role}>{member.role}</p>
         {member.description && (
           <p className={styles.description}>{member.description}</p>
@@ -49,8 +63,8 @@ export function TeamCard({ member }: { member: TeamMember }) {
               <Image
                 src={`/images/about/${kind}.svg`}
                 alt=""
-                width={kind === "portfolio" ? 34 : kind === "github" ? 31 : 27}
-                height={kind === "portfolio" ? 34 : kind === "github" ? 31 : 27}
+                width={iconSizes[kind]}
+                height={iconSizes[kind]}
               />
             );
             return (
@@ -70,7 +84,6 @@ export function TeamCard({ member }: { member: TeamMember }) {
                     className={styles.link}
                     type="button"
                     disabled
-                    aria-disabled="true"
                     aria-label={`${label} (link coming soon)`}
                   >
                     {icon}

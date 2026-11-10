@@ -16,9 +16,9 @@ export default function AboutPage() {
         <p>The people behind MasterQuiz!</p>
       </div>
       <ul className={styles.grid} aria-label="MasterQuiz team">
-        {team.map((member) => (
+        {team.map((member, index) => (
           <li key={member.name}>
-            <TeamCard member={member} />
+            <TeamCard member={member} priority={index === 0} />
           </li>
         ))}
       </ul>

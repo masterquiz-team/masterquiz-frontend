@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { team } from "./team";
 
-it("містить лише погоджені дані шести учасників", () => {
+it("holds only the confirmed data for the six members", () => {
   expect(
     team.map(({ name, role, links }) => [
       name,
@@ -16,6 +16,7 @@ it("містить лише погоджені дані шести учасни�
     ["Yulia Gutman", "Data Analyst", ["linkedin", "portfolio"]],
     ["Anna", "QA Tester", ["linkedin", "portfolio"]],
   ]);
+  // No URLs are known yet. Drop this check once real links are added.
   expect(
     team.flatMap(({ links }) => links).every(({ href }) => href === undefined),
   ).toBe(true);
