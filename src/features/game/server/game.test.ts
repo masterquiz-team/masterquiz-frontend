@@ -1,7 +1,13 @@
 import { PUT } from "@/app/api/quiz-attempts/[id]/finish/route";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildGameView, type GameContext } from "./game-view";
-import { loadGame, reviewGame, withCorrectAnswers } from "./game";
+import {
+  loadGame,
+  loadGameContext,
+  reviewGame,
+  withCorrectAnswers,
+} from "./game";
+import { CONTEXT_CACHE_TTL_MS, resetContextCache } from "./context-cache";
 import type { RecordedAnswer } from "../types";
 import { ApiError } from "@/lib/api/server";
 import { parseGameView } from "../validators/view";
@@ -65,6 +71,9 @@ const reveal = (id: number) => [
   { id: id * 10 + 1, questionId: id, correct: false },
 ];
 beforeEach(() => {
+  resetContextCache();
+  attempt.mockReset();
+  category.mockReset();
   vi.spyOn(Date, "now").mockReturnValue(now);
   request
     .mockReset()
@@ -290,3 +299,157 @@ it.each(["FINISHED", "IN_PROGRESS"] as const)(
     ).toBeGreaterThan(finishIndex);
   },
 );
+
+function mockContext(ctx = context()) {
+  attempt.mockResolvedValue(ctx.attempt);
+  category.mockResolvedValue(ctx.category);
+  request.mockImplementation(
+    async (path: string, parse: (value: unknown) => unknown) => {
+      if (path.startsWith("/quiz/"))
+        return parse({
+          ...ctx.quiz,
+          id: Number(path.split("/").at(-1)),
+          difficulty: "EASY",
+        });
+      if (path === "/quiz-attempts/answers/1") return parse([]);
+      if (path.endsWith("/quiz"))
+        return parse(ctx.options[Number(path.split("/").at(-2)) - 100]);
+      return parse(reveal(Number(path.split("/").at(-1))));
+    },
+  );
+}
+
+function clearCallCounts() {
+  attempt.mockClear();
+  category.mockClear();
+  request.mockClear();
+}
+
+describe("cached game context", () => {
+  it("only fetches the fresh attempt on a hit, without caching its status", async () => {
+    mockContext(context("IN_PROGRESS"));
+    await loadGameContext(1);
+    expect(attempt).toHaveBeenCalledTimes(1);
+    expect(category).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(11);
+    clearCallCounts();
+    attempt.mockResolvedValue(context().attempt);
+    expect((await loadGameContext(1)).attempt.status).toBe("FINISHED");
+    expect(attempt).toHaveBeenCalledTimes(1);
+    expect(request).not.toHaveBeenCalled();
+    expect(category).not.toHaveBeenCalled();
+  });
+
+  it.each([403, 404])(
+    "never serves cached data after attempt failure %i",
+    async (status) => {
+      mockContext();
+      await loadGameContext(1);
+      clearCallCounts();
+      attempt.mockRejectedValue(new ApiError(status, "Denied"));
+      await expect(loadGameContext(1)).rejects.toMatchObject({ status });
+      expect(attempt).toHaveBeenCalledTimes(1);
+      expect(request).not.toHaveBeenCalled();
+      expect(category).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refetches when quizId changes", async () => {
+    mockContext();
+    await loadGameContext(1);
+    clearCallCounts();
+    attempt.mockResolvedValue({ ...context().attempt, quizId: 9 });
+    expect((await loadGameContext(1)).quiz.id).toBe(9);
+    expect(request).toHaveBeenCalledTimes(11);
+    expect(category).toHaveBeenCalledTimes(1);
+  });
+
+  it("refetches at TTL expiry", async () => {
+    mockContext();
+    await loadGameContext(1);
+    clearCallCounts();
+    vi.spyOn(Date, "now").mockReturnValue(now + CONTEXT_CACHE_TTL_MS);
+    await loadGameContext(1);
+    expect(request).toHaveBeenCalledTimes(11);
+    expect(category).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a rejected static build", async () => {
+    mockContext();
+    request.mockRejectedValueOnce(new ApiError(502, "Unavailable"));
+    await expect(loadGameContext(1)).rejects.toMatchObject({ status: 502 });
+    clearCallCounts();
+    await loadGameContext(1);
+    expect(request).toHaveBeenCalledTimes(11);
+    expect(category).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares the static build but checks each concurrent attempt", async () => {
+    mockContext();
+    const [first, second] = await Promise.all([
+      loadGameContext(1),
+      loadGameContext(1),
+    ]);
+    expect(first.quiz).toBe(second.quiz);
+    expect(attempt).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(11);
+    expect(category).toHaveBeenCalledTimes(1);
+  });
+
+  it("reuses finished reveals and fetches history on every reload", async () => {
+    mockContext();
+    const first = await loadGame(1);
+    expect(request).toHaveBeenCalledTimes(22);
+    clearCallCounts();
+    expect(await loadGame(1)).toEqual(first);
+    expect(attempt).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls.map(([path]) => path)).toEqual([
+      "/quiz-attempts/answers/1",
+    ]);
+    expect(category).not.toHaveBeenCalled();
+    const ctx = await loadGameContext(1);
+    clearCallCounts();
+    const active = context("IN_PROGRESS");
+    const game = buildGameView(ctx, []);
+    expect(
+      await withCorrectAnswers(game, { ...ctx, attempt: active.attempt }),
+    ).toBe(game);
+    const activeGame = { ...game, attempt: active.attempt };
+    expect(await withCorrectAnswers(activeGame, ctx)).toBe(activeGame);
+    expect(request).not.toHaveBeenCalled();
+    attempt.mockResolvedValue(active.attempt);
+    expect(JSON.stringify(await loadGame(1))).not.toContain("correctAnswers");
+    expect(request.mock.calls.map(([path]) => path)).toEqual([
+      "/quiz-attempts/answers/1",
+    ]);
+  });
+
+  it.each(["request", "validation"])(
+    "does not cache a partial reveal %s failure",
+    async (failure) => {
+      mockContext();
+      const ctx = await loadGameContext(1);
+      clearCallCounts();
+      if (failure === "request")
+        request.mockRejectedValueOnce(new ApiError(502, "Unavailable"));
+      else request.mockImplementationOnce(async (_path, parse) => parse([]));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const first = await withCorrectAnswers(buildGameView(ctx, []), ctx);
+      expect(
+        first.phase === "finished" && first.results[0].correctAnswers,
+      ).toEqual([]);
+      expect(request).toHaveBeenCalledTimes(10);
+      request.mockClear();
+      const second = await withCorrectAnswers(buildGameView(ctx, []), ctx);
+      expect(
+        second.phase === "finished" && second.results[0].correctAnswers,
+      ).toEqual(["A"]);
+      expect(request).toHaveBeenCalledTimes(10);
+      request.mockClear();
+      expect(await withCorrectAnswers(buildGameView(ctx, []), ctx)).toEqual(
+        second,
+      );
+      expect(request).not.toHaveBeenCalled();
+    },
+  );
+});
