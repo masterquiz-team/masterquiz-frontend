@@ -112,12 +112,16 @@ export function useGame(
     void run(() => submitGameAnswer(attemptId, selected));
   }
   function advance() {
-    if (!game) return;
-    void run(() =>
-      expired || game.answered === game.total
-        ? finishGame(attemptId)
-        : getGame(attemptId),
-    );
+    if (!game || busy.current) return;
+    if (expired || game.answered === game.total) {
+      void run(() => finishGame(attemptId));
+    } else if (game.phase === "feedback" && game.nextQuestion) {
+      // No request: the feedback already carried the next question. If it went
+      // stale (another tab), the next submit answers 409 and offers a reload.
+      dispatch({ type: "question-advanced" });
+    } else {
+      void run(() => getGame(attemptId));
+    }
   }
   return {
     game,

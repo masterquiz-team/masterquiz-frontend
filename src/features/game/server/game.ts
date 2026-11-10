@@ -193,9 +193,12 @@ export async function reviewGame(
   const options = submission?.correctAnswerIds.length
     ? undefined
     : await getRevealedOptions(questionId);
-  return gameState(() =>
+  const feedback = gameState(() =>
     buildView(context, history, { questionId, options, submission }),
   );
+  return feedback.phase === "feedback" && current.phase === "question"
+    ? { ...feedback, nextQuestion: current.question }
+    : feedback;
 }
 
 // IDs and option text come exclusively from the ownership-checked server context.

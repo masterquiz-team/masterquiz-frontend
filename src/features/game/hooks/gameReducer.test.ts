@@ -49,6 +49,91 @@ describe("gameReducer", () => {
     expect(next).toEqual(state({ game: updated, transition: 5 }));
   });
 
+  it("advances locally, preserving base fields and the countdown timer reference", () => {
+    const base = {
+      attempt: {
+        id: 1,
+        quizId: 2,
+        startedAt: "2026-10-27T10:00:00",
+        finishedAt: null,
+        status: "IN_PROGRESS" as const,
+      },
+      category: { id: 3, name: "Science" },
+      difficulty: "easy" as const,
+      title: "Quiz",
+      total: 10,
+      answered: 1,
+      score: 10,
+      timer: {
+        deadline: "2026-10-27T10:05:00Z",
+        serverNow: "2026-10-27T10:01:00Z",
+      },
+    };
+    const question = {
+      id: 4,
+      text: "Next?",
+      index: 1,
+      options: [
+        { id: 5, text: "A", questionId: 4 },
+        { id: 6, text: "B", questionId: 4 },
+      ],
+    };
+    const feedback: GameView = {
+      ...base,
+      phase: "feedback",
+      question: { ...question, index: 0 },
+      nextQuestion: question,
+      review: {
+        answerId: 5,
+        correct: true,
+        pointsEarned: 10,
+        correctOptionIds: [5],
+        explanation: null,
+      },
+    };
+    const current = state({
+      game: feedback,
+      selected: 5,
+      error: failure,
+      pending: true,
+      transition: 4,
+    });
+    const next = gameReducer(current, { type: "question-advanced" });
+    expect(next).toEqual(
+      state({
+        game: { ...base, phase: "question", question },
+        transition: 5,
+      }),
+    );
+    expect(next.game?.timer).toBe(feedback.timer);
+    expect(next.game).not.toHaveProperty("review");
+    expect(next.game).not.toHaveProperty("nextQuestion");
+  });
+
+  it.each([
+    null,
+    ...(
+      [
+        "question",
+        "feedback",
+        "ready-to-finish",
+        "timed-out",
+        "finished",
+      ] as const
+    ).map(game),
+  ])(
+    "does not advance without feedback containing a next question: %j",
+    (game) => {
+      const current = state({
+        game,
+        selected: 2,
+        error: failure,
+        transition: 3,
+      });
+      expect(gameReducer(current, { type: "question-advanced" })).toBe(current);
+    },
+  );
+
   it("keeps the game and selection when a request fails", () => {
     const current = state({ pending: true, selected: 3, transition: 1 });
     const next = gameReducer(current, {

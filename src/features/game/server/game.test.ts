@@ -453,3 +453,64 @@ describe("cached game context", () => {
     },
   );
 });
+
+describe("feedback next question", () => {
+  it("includes exactly the player-safe current question after a saved answer", async () => {
+    const ctx = context("IN_PROGRESS");
+    const saved = history(1);
+    const current = buildGameView(ctx, saved);
+    const view = await reviewGame(ctx, saved, 100, {
+      ...saved[0],
+      questionId: 100,
+      correctAnswerIds: [1000],
+      feedback: "Explanation",
+    });
+    expect(view.phase).toBe("feedback");
+    if (view.phase !== "feedback" || current.phase !== "question")
+      throw new Error("Expected feedback and next question");
+    expect(view.nextQuestion).toEqual(current.question);
+    expect(view.nextQuestion?.id).toBe(101);
+    expect(JSON.stringify(view.nextQuestion)).not.toMatch(
+      /"(?:points|correct|feedback)":/,
+    );
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("offers the current question when an older answer is reviewed", async () => {
+    const ctx = context("IN_PROGRESS");
+    const view = await reviewGame(ctx, history(3), 100);
+    const current = buildGameView(ctx, history(3));
+    if (view.phase !== "feedback" || current.phase !== "question")
+      throw new Error("Expected feedback and next question");
+    expect(view.question.index).toBe(0);
+    expect(view.nextQuestion).toEqual(current.question);
+    expect(view.nextQuestion?.index).toBe(3);
+  });
+
+  it("omits the next question after the last saved answer", async () => {
+    const view = await reviewGame(context("IN_PROGRESS"), history(10), 109);
+    expect(view.phase).toBe("feedback");
+    expect(view).not.toHaveProperty("nextQuestion");
+  });
+
+  it("returns the same next question through loadGame's review path", async () => {
+    const ctx = context("IN_PROGRESS");
+    mockContext(ctx);
+    const saved = history(1);
+    const original = request.getMockImplementation()!;
+    request.mockImplementation(async (path, parse) =>
+      path === "/quiz-attempts/answers/1"
+        ? parse(saved)
+        : original(path, parse),
+    );
+    const current = await loadGame(1);
+    const view = await loadGame(1, 100);
+    expect(view.phase).toBe("feedback");
+    if (view.phase !== "feedback" || current.phase !== "question")
+      throw new Error("Expected feedback and next question");
+    expect(view.nextQuestion).toEqual(current.question);
+    expect(JSON.stringify(view.nextQuestion)).not.toMatch(
+      /"(?:points|correct|feedback)":/,
+    );
+  });
+});
