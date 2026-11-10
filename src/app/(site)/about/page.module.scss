@@ -1,0 +1,117 @@
+@use "../../../styles/tokens";
+
+.page {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 8px 28px 129px;
+}
+
+.heading {
+  position: relative;
+  text-align: center;
+
+  h1 {
+    position: relative;
+    color: tokens.$text-heading;
+    font-size: tokens.$font-size-7xl;
+    font-weight: 600;
+    line-height: 58px;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -26px 0 auto;
+      height: 108px;
+      background: url("/images/about/title-strokes.svg") calc(50% - 8px)
+        center / 561px 108px no-repeat;
+      pointer-events: none;
+    }
+  }
+
+  p {
+    margin-top: 32px;
+    color: tokens.$text-body;
+    font-size: tokens.$font-size-2xl;
+    line-height: 29px;
+  }
+}
+
+.starsLeft,
+.starsRight {
+  position: absolute;
+  top: 29px;
+  left: 52px;
+  width: 70px;
+  height: 82px;
+  background: url("/images/about/star.svg") right top / 40px 55px no-repeat;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 28px;
+    height: 39px;
+    background: url("/images/about/star.svg") center / contain no-repeat;
+  }
+}
+
+.starsRight {
+  top: 10px;
+  left: auto;
+  right: 32px;
+  transform: scaleX(-1);
+  width: 67px;
+  height: 94px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 41px;
+  margin-top: 49px;
+
+  > li {
+    display: flex;
+
+    > article {
+      width: 100%;
+    }
+  }
+}
+
+@media (max-width: 1199px) {
+  .starsLeft,
+  .starsRight {
+    display: none;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+}
+@media (max-width: 699px) {
+  .page {
+    padding: 24px 20px 64px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 40px;
+  }
+  .heading h1 {
+    font-size: tokens.$font-size-4xl;
+    line-height: 40px;
+    &::before {
+      display: none;
+    }
+  }
+  .heading p {
+    margin-top: 20px;
+    font-size: tokens.$font-size-lg;
+    line-height: 27px;
+  }
+  .starsLeft,
+  .starsRight {
+    display: none;
+  }
+}
