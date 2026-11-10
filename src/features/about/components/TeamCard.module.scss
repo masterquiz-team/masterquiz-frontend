@@ -5,7 +5,7 @@
   grid-template-columns: 160px minmax(0, 1fr);
   column-gap: 40px;
   min-height: 258px;
-  padding: 39px 24px 21px 31px;
+  padding: 39px 12px 21px 31px;
   border-radius: tokens.$radius-card;
   background: tokens.$surface;
   box-shadow: 0 4px 10px 10px tokens.$primary-overlay;
@@ -60,7 +60,7 @@
 
 .role {
   margin-top: 11px;
-  padding: 5px 14px 6px;
+  padding: 6px 14px 5px;
   border-radius: tokens.$radius-badge;
   background: tokens.$primary-overlay;
   color: tokens.$primary;
