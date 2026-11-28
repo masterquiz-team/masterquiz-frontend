@@ -27,9 +27,11 @@ export const team: readonly TeamMember[] = [
     links: [{ kind: "linkedin" }, { kind: "github" }],
   },
   {
-    name: "Zeynep",
+    name: "Zeynep Memetova",
     role: "Project Manager",
-    links: [{ kind: "linkedin" }, { kind: "portfolio" }],
+    photo: "/images/about/zeynep.webp",
+    description: "Keeping teams focused and projects moving.",
+    links: [{ kind: "linkedin" }],
   },
   {
     name: "Yulia Gutman",
@@ -37,8 +39,10 @@ export const team: readonly TeamMember[] = [
     links: [{ kind: "linkedin" }, { kind: "portfolio" }],
   },
   {
-    name: "Anna",
-    role: "QA Tester",
+    name: "Anna Akymova",
+    role: "QA Engineer",
+    photo: "/images/about/anna.webp",
+    description: "Responsible for testing and preventing errors.",
     links: [{ kind: "linkedin" }, { kind: "portfolio" }],
   },
 ];

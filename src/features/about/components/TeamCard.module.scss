@@ -20,6 +20,9 @@
     width: 160px;
     height: 160px;
     border-radius: tokens.$radius-circle;
+    // 2px ring from the design, drawn over the photo edge like the initials border.
+    outline: 2px solid tokens.$primary;
+    outline-offset: -2px;
   }
 }
 
@@ -71,7 +74,8 @@
 
 .description {
   margin-top: 11px;
-  max-width: 156px;
+  max-width: 180px;
+  text-wrap: balance;
   color: tokens.$text-body;
   font-size: tokens.$font-size-label;
   line-height: 18px;
@@ -81,7 +85,7 @@
   display: flex;
   gap: 10px;
   margin-top: auto;
-  padding-top: 20px;
+  padding-top: 7px;
 }
 
 .link {
