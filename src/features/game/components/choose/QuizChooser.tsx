@@ -116,7 +116,9 @@ export function QuizChooser({
         <li>{config.label}</li>
       </ul>
       <h1 id={`${id}-heading`}>Choose a quiz</h1>
-      <div className={styles.headingBar} aria-hidden="true" />
+      <p className={styles.subtitle}>
+        Pick a quiz from the list or jump into a random one.
+      </p>
 
       <div className={styles.layout}>
         <aside className={styles.randomPanel} aria-label="Random quiz">
