@@ -233,7 +233,7 @@
     color: tokens.$text-subtle;
   }
 }
-.options + .funFact {
+.options ~ .funFact {
   margin-top: 20px;
 }
 .feedbackCard .next {
