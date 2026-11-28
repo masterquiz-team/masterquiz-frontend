@@ -32,7 +32,8 @@ test("невалідне ім’я показує помилку", async ({ page
   await page.getByRole("button", { name: "Edit profile" }).click();
   for (const [value, message] of [
     ["   ", "This field is required."],
-    ["!!!", "Use at least one letter or digit."],
+    ["!!!", "Use only Latin letters, digits and spaces."],
+    ["Кіріто", "Use only Latin letters, digits and spaces."],
     ["a".repeat(51), "Use at most 50 characters."],
   ]) {
     await page.getByLabel("Username", { exact: true }).fill(value);
