@@ -118,5 +118,11 @@
 
   .grid {
     grid-template-columns: minmax(0, 1fr);
+
+    // The corner accents sit outside the grid and would widen the page.
+    &::before,
+    &::after {
+      display: none;
+    }
   }
 }
