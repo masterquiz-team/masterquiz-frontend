@@ -30,6 +30,12 @@ import {
   quizRequest,
 } from "./api";
 
+import {
+  cacheCorrectTexts,
+  getCachedCorrectTexts,
+  getStaticContext,
+} from "./context-cache";
+
 const NOT_ENOUGH_QUESTIONS =
   "Not enough questions for a random quiz at this difficulty yet. Choose another difficulty or a ready-made quiz.";
 
@@ -140,17 +146,27 @@ export const getAnsweredQuestions = (
   history: RecordedAnswer[],
 ) => gameState(() => answeredQuestions(context, history));
 
-// Request-scoped only. Quiz/options have mutable CRUD endpoints and no version or
-// invalidation contract; sharing a cache across requests could retain stale data
-// or bypass upstream authorization. All transport requests stay no-store.
+// Cache quiz/category/options only; upstream checks the fresh attempt every time.
+// Process-local, best effort: quiz edits (and corrected answer keys on the
+// results screen) are not seen until the entry expires.
+// Correctness never depends on a cache hit.
 export async function loadGameContext(attemptId: number): Promise<GameContext> {
   const attempt = await getQuizAttempt(attemptId);
-  const quiz = await getPrivateQuiz(attempt.quizId);
-  const [category, options] = await Promise.all([
-    getCategory(quiz.categoryId),
-    Promise.all(quiz.listOfQuestions.map((q) => getPlayerOptions(q.id))),
-  ]);
-  const context = { attempt, quiz, category, options };
+  const staticContext = await getStaticContext(
+    attemptId,
+    attempt.quizId,
+    async () => {
+      const quiz = await getPrivateQuiz(attempt.quizId);
+      const [category, options] = await Promise.all([
+        getCategory(quiz.categoryId),
+        Promise.all(quiz.listOfQuestions.map((q) => getPlayerOptions(q.id))),
+      ]);
+      const value = { quiz, category, options };
+      getAnsweredQuestions({ attempt, ...value }, []);
+      return value;
+    },
+  );
+  const context = { attempt, ...staticContext };
   getAnsweredQuestions(context, []);
   return context;
 }
@@ -177,9 +193,12 @@ export async function reviewGame(
   const options = submission?.correctAnswerIds.length
     ? undefined
     : await getRevealedOptions(questionId);
-  return gameState(() =>
+  const feedback = gameState(() =>
     buildView(context, history, { questionId, options, submission }),
   );
+  return feedback.phase === "feedback" && current.phase === "question"
+    ? { ...feedback, nextQuestion: current.question }
+    : feedback;
 }
 
 // IDs and option text come exclusively from the ownership-checked server context.
@@ -194,41 +213,47 @@ export async function withCorrectAnswers(
     context.attempt.status !== "FINISHED"
   )
     return game;
-  const texts = await Promise.all(
-    context.quiz.listOfQuestions.map(async (question, index) => {
-      try {
-        const revealed = await getRevealedOptions(question.id);
-        const options = context.options[index];
-        const correct = revealed.filter((option) => option.correct);
-        if (
-          !revealed.length ||
-          revealed.length !== options.length ||
-          new Set(revealed.map((option) => option.id)).size !==
-            revealed.length ||
-          !correct.length ||
-          revealed.some(
-            (option) => !options.some((player) => player.id === option.id),
+  let complete = true;
+  const cachedTexts = getCachedCorrectTexts(context);
+  const texts =
+    cachedTexts ??
+    (await Promise.all(
+      context.quiz.listOfQuestions.map(async (question, index) => {
+        try {
+          const revealed = await getRevealedOptions(question.id);
+          const options = context.options[index];
+          const correct = revealed.filter((option) => option.correct);
+          if (
+            !revealed.length ||
+            revealed.length !== options.length ||
+            new Set(revealed.map((option) => option.id)).size !==
+              revealed.length ||
+            !correct.length ||
+            revealed.some(
+              (option) => !options.some((player) => player.id === option.id),
+            )
           )
-        )
-          invalidContract();
-        return correct.map(
-          (option) => options.find((player) => player.id === option.id)!.text,
-        );
-      } catch (error) {
-        // A dead session must not render a results page with silent holes.
-        if (
-          error instanceof ApiError &&
-          (error.status === 401 || error.status === 403)
-        )
-          throw error;
-        console.error(
-          `Correct answers unavailable for question ${question.id}`,
-          error instanceof ApiError ? error.status : error,
-        );
-        return [];
-      }
-    }),
-  );
+            invalidContract();
+          return correct.map(
+            (option) => options.find((player) => player.id === option.id)!.text,
+          );
+        } catch (error) {
+          // A dead session must not render a results page with silent holes.
+          if (
+            error instanceof ApiError &&
+            (error.status === 401 || error.status === 403)
+          )
+            throw error;
+          complete = false;
+          console.error(
+            `Correct answers unavailable for question ${question.id}`,
+            error instanceof ApiError ? error.status : error,
+          );
+          return [];
+        }
+      }),
+    ));
+  if (!cachedTexts && complete) cacheCorrectTexts(context, texts);
   const byQuestion = new Map(
     context.quiz.listOfQuestions.map((question, index) => [
       question.id,
