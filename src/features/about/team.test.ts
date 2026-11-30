@@ -26,6 +26,7 @@ it("holds only the confirmed data for the six members", () => {
       "https://www.linkedin.com/in/patryk-wiszniewski-90644a300/",
     ],
     ["Patryk Wiszniewski", "https://github.com/PatrykWski"],
+    ["Zeynep Memetova", "https://www.linkedin.com/in/zeynepmemetova/"],
   ]);
   expect(team.filter(({ photo }) => photo).map(({ name }) => name)).toEqual([
     "Kinga Kaszuba",

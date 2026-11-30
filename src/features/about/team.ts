@@ -39,7 +39,9 @@ export const team: readonly TeamMember[] = [
     role: "Project Manager",
     photo: "/images/about/zeynep.webp",
     description: "Keeping teams focused and projects moving.",
-    links: [{ kind: "linkedin" }],
+    links: [
+      { kind: "linkedin", href: "https://www.linkedin.com/in/zeynepmemetova/" },
+    ],
   },
   {
     name: "Yulia Gutman",
