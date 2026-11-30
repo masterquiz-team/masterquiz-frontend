@@ -4,8 +4,7 @@ import styles from "./Navigation.module.scss";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MotionConfig, motion, type Variants } from "motion/react";
-import type { MouseEvent, ReactNode } from "react";
-import { queueSectionScroll, scrollToSection } from "./sectionScroll";
+import type { ReactNode } from "react";
 
 const MotionLink = motion.create(Link);
 
@@ -18,22 +17,12 @@ const underline: Variants = {
 type NavLinkProps = {
   href: string;
   active?: boolean;
-  scroll?: boolean;
-  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   children: ReactNode;
 };
 
-const NavLink = ({
-  href,
-  active = false,
-  scroll,
-  onClick,
-  children,
-}: NavLinkProps) => (
+const NavLink = ({ href, active = false, children }: NavLinkProps) => (
   <MotionLink
     href={href}
-    scroll={scroll}
-    onClick={onClick}
     className={styles.link}
     aria-current={active ? "page" : undefined}
     initial={false}
@@ -52,25 +41,6 @@ const NavLink = ({
 
 export const Navigation = () => {
   const pathname = usePathname();
-  const goToAbout = (event: MouseEvent<HTMLAnchorElement>) => {
-    // Keep native behaviour for new-tab and other modified clicks.
-    if (
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return;
-    if (pathname !== "/") {
-      queueSectionScroll("about");
-      return;
-    }
-    if (scrollToSection("about")) {
-      event.preventDefault();
-      window.history.pushState(null, "", "/#about");
-    }
-  };
   return (
     <MotionConfig reducedMotion="user">
       <nav>
@@ -91,7 +61,7 @@ export const Navigation = () => {
             </NavLink>
           </li>
           <li>
-            <NavLink href="/#about" scroll={false} onClick={goToAbout}>
+            <NavLink href="/about" active={pathname === "/about"}>
               About
             </NavLink>
           </li>
