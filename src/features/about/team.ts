@@ -19,7 +19,15 @@ export const team: readonly TeamMember[] = [
   {
     name: "Patryk Wiszniewski",
     role: "Backend Developer",
-    links: [{ kind: "linkedin" }, { kind: "github" }],
+    photo: "/images/about/patryk.webp",
+    description: "Making complex logic simple and reliable.",
+    links: [
+      {
+        kind: "linkedin",
+        href: "https://www.linkedin.com/in/patryk-wiszniewski-90644a300/",
+      },
+      { kind: "github", href: "https://github.com/PatrykWski" },
+    ],
   },
   {
     name: "Dmytro Chumachenko",
