@@ -6,14 +6,14 @@ import { team } from "../team";
 
 it("shows initials and a disabled button when photo, description and URL are missing", () => {
   const html = renderToStaticMarkup(
-    createElement(TeamCard, { member: team[2] }),
+    createElement(TeamCard, { member: team[4] }),
   );
-  expect(html).toContain('aria-hidden="true">DC</span>');
-  expect(html).toContain('aria-labelledby="team-dmytro-chumachenko"');
+  expect(html).toContain('aria-hidden="true">YG</span>');
+  expect(html).toContain('aria-labelledby="team-yulia-gutman"');
   expect(html).not.toContain("Description");
   expect(html).not.toContain("<a ");
   expect(html).toMatch(
-    /<button[^>]*disabled=""[^>]*aria-label="Dmytro Chumachenko on GitHub \(link coming soon\)"/,
+    /<button[^>]*disabled=""[^>]*aria-label="Yulia Gutman on LinkedIn \(link coming soon\)"/,
   );
 });
 

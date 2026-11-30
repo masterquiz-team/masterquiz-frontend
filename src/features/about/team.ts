@@ -32,6 +32,8 @@ export const team: readonly TeamMember[] = [
   {
     name: "Dmytro Chumachenko",
     role: "Frontend Developer",
+    photo: "/images/about/dmytro.webp",
+    description: "Turning designs into fast, friendly interfaces.",
     links: [{ kind: "linkedin" }, { kind: "github" }],
   },
   {

@@ -31,6 +31,7 @@ it("holds only the confirmed data for the six members", () => {
   expect(team.filter(({ photo }) => photo).map(({ name }) => name)).toEqual([
     "Kinga Kaszuba",
     "Patryk Wiszniewski",
+    "Dmytro Chumachenko",
     "Zeynep Memetova",
     "Anna Akymova",
   ]);
@@ -41,6 +42,7 @@ it("holds only the confirmed data for the six members", () => {
   ).toEqual([
     ["Kinga Kaszuba", "Turning ideas into great experiences."],
     ["Patryk Wiszniewski", "Making complex logic simple and reliable."],
+    ["Dmytro Chumachenko", "Turning designs into fast, friendly interfaces."],
     ["Zeynep Memetova", "Keeping teams focused and projects moving."],
     ["Anna Akymova", "Responsible for testing and preventing errors."],
   ]);
