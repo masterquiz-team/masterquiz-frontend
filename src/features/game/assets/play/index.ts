@@ -19,11 +19,11 @@ import close from "./dialog-close.svg";
 
 export const assets = {
   pause,
+  lightbulb,
   question: { radio: emptyRadio, nextArrow },
   selected: { radio: selectedRadio, dot: selectedDot },
   correct: {
     nextArrow: filledNextArrow,
-    lightbulb,
     badge: successBadge,
     check: successCheck,
     globe,

@@ -185,7 +185,7 @@ export function QuestionCard({
       {explanation !== undefined && (
         <aside className={styles.funFact}>
           <span aria-hidden="true">
-            <DesignAsset src={assets.correct.lightbulb} />
+            <DesignAsset src={assets.lightbulb} />
           </span>
           <div>
             <h2>Explanation</h2>
