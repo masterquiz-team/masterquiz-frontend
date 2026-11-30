@@ -34,7 +34,10 @@ export const team: readonly TeamMember[] = [
     role: "Frontend Developer",
     photo: "/images/about/dmytro.webp",
     description: "Turning designs into fast, friendly interfaces.",
-    links: [{ kind: "linkedin" }, { kind: "github" }],
+    links: [
+      { kind: "linkedin" },
+      { kind: "github", href: "https://github.com/chumachenkoUA" },
+    ],
   },
   {
     name: "Zeynep Memetova",
