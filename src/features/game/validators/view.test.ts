@@ -118,6 +118,44 @@ describe("parseGameView", () => {
     expect(parseGameView(view)).toEqual(view);
   });
 
+  it("accepts feedback carrying the next question", () => {
+    const nextQuestion = { ...question, index: 1 };
+    const parsed = parseGameView({
+      ...base,
+      phase: "feedback",
+      question,
+      review,
+      nextQuestion,
+    });
+    expect(parsed.phase === "feedback" && parsed.nextQuestion).toEqual(
+      nextQuestion,
+    );
+  });
+
+  it.each([
+    null,
+    { ...question, index: 10 },
+    { ...question, text: "" },
+    { ...question, options: [] },
+    {
+      ...question,
+      options: [
+        { ...question.options[0], questionId: 99 },
+        question.options[1],
+      ],
+    },
+  ])("rejects malformed next question %j", (nextQuestion) => {
+    expect(() =>
+      parseGameView({
+        ...base,
+        phase: "feedback",
+        question,
+        review,
+        nextQuestion,
+      }),
+    ).toThrow("Unexpected game response");
+  });
+
   it("accepts populated nullable feedback and profile fields", () => {
     expect(
       parseGameView({

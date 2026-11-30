@@ -62,7 +62,7 @@ export function FeedbackPhase({
       </p>
       <aside className={styles.funFact}>
         <span aria-hidden="true">
-          <DesignAsset src={assets.correct.lightbulb} />
+          <DesignAsset src={assets.lightbulb} />
         </span>
         <div>
           <h2>Fun fact</h2>

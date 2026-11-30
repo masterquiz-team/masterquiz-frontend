@@ -105,7 +105,10 @@ function isGameView(value: unknown): value is GameView {
       return (
         isQuestion(value.question) &&
         value.question.index < value.total &&
-        isReview(value.review)
+        isReview(value.review) &&
+        (value.nextQuestion === undefined ||
+          (isQuestion(value.nextQuestion) &&
+            value.nextQuestion.index < value.total))
       );
     case "ready-to-finish":
     case "timed-out":

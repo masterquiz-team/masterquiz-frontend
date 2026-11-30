@@ -184,6 +184,9 @@ export function QuestionCard({
       )}
       {explanation !== undefined && (
         <aside className={styles.funFact}>
+          <span aria-hidden="true">
+            <DesignAsset src={assets.lightbulb} />
+          </span>
           <div>
             <h2>Explanation</h2>
             <p>{explanation ?? "Additional information unavailable."}</p>

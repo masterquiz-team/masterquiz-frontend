@@ -64,7 +64,12 @@ type GameBase = {
 export type GameView = GameBase &
   (
     | { phase: "question"; question: GameQuestion }
-    | { phase: "feedback"; question: GameQuestion; review: GameReview }
+    | {
+        phase: "feedback";
+        question: GameQuestion;
+        review: GameReview;
+        nextQuestion?: GameQuestion;
+      }
     | { phase: "ready-to-finish" }
     | { phase: "timed-out" }
     | {

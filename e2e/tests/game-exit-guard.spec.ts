@@ -61,7 +61,7 @@ for (const [name, destination] of [
   ["MasterQuiz", "/"],
   ["Home", "/"],
   ["Categories", "/categories"],
-  ["About", "/#about"],
+  ["About", "/about"],
   ["Profile", "/profile"],
 ]) {
   test(`${name}: підтвердження виходу відкриває вибране посилання`, async ({
